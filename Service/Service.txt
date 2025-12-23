@@ -1,0 +1,117 @@
+package Service;
+
+
+import Detail.ProductDetail;
+
+import java.sql.*;
+
+public class ProductService {
+
+    // ADD PRODUCT
+    public void addProductDetail(ProductDetail pro) {
+        String sql = "INSERT INTO product VALUES (?, ?, ?, ?, ?)";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, pro.getId());
+            ps.setString(2, pro.getName());
+            ps.setInt(3, pro.getQty());
+            ps.setDouble(4, pro.getPrice());
+            ps.setString(5, pro.getLocation());
+
+            ps.executeUpdate();
+            System.out.println(" Product Added Successfully");
+
+        } catch (SQLException e) {
+            System.out.println(" Product ID already exists!");
+        }
+    }
+
+    // VIEW PRODUCTS
+    public void viewProductDetail() {
+        String sql = "SELECT * FROM product";
+
+        try (Connection con = DBConnection.getConnection();
+             Statement st = con.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+
+            boolean empty = true;
+
+            System.out.println("\n--- Product Inventory ---");
+            while (rs.next()) {
+                empty = false;
+                System.out.println("Name: " + rs.getString("name"));
+                System.out.println("ID: " + rs.getInt("id"));
+                System.out.println("Price: " + rs.getDouble("price"));
+                System.out.println("Quantity: " + rs.getInt("qty"));
+                System.out.println("Location: " + rs.getString("location"));
+                System.out.println("---------------------------");
+            }
+
+            if (empty) {
+                System.out.println(" No products available.");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // DELETE PRODUCT
+    public void deleteProduct(int id) {
+        String sql = "DELETE FROM product WHERE id=?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            int rows = ps.executeUpdate();
+
+            if (rows > 0) {
+                System.out.println(" Product Deleted Successfully");
+            } else {
+                System.out.println(" Invalid Product ID!");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // SHIP PRODUCT
+    public void shipProduct(int id, int qty) {
+        String select = "SELECT qty, name FROM product WHERE id=?";
+        String update = "UPDATE product SET qty=? WHERE id=?";
+
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps1 = con.prepareStatement(select)) {
+
+            ps1.setInt(1, id);
+            ResultSet rs = ps1.executeQuery();
+
+            if (rs.next()) {
+                int currentQty = rs.getInt("qty");
+                String name = rs.getString("name");
+
+                if (currentQty >= qty) {
+                    PreparedStatement ps2 = con.prepareStatement(update);
+                    ps2.setInt(1, currentQty - qty);
+                    ps2.setInt(2, id);
+                    ps2.executeUpdate();
+
+                    System.out.println(" Shipped " + qty + " units of " + name);
+                    System.out.println(" Remaining stock: " + (currentQty - qty));
+                } else {
+                    System.out.println(" Not enough stock!");
+                }
+
+            } else {
+                System.out.println(" Invalid Product ID!");
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}
